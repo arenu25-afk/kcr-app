@@ -43,6 +43,14 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBndnFjYm9renV1Z3V4aWN5Y3dxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNjk3ODIsImV4cCI6MjEwODY0NTc4Mn0.Cf4X9l8LQ29weTf16Mwg5shqheJd4vUrB4m9Gy1PWmc';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    // 現在の年度を取得（1月〜3月は前年度、4月〜12月は当年）
+    function getCurrentAcademicYear() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      return month >= 4 ? year : year - 1;
+    }
+
     document.getElementById('profile-form').addEventListener('submit', async function(e) {
       e.preventDefault();
 
@@ -62,6 +70,7 @@
       const school = document.getElementById('school').value.trim();
       const fullname = document.getElementById('fullname').value.trim();
       const grade = document.getElementById('grade').value;
+      const currentAcademicYear = getCurrentAcademicYear();
 
       try {
         // 既存ユーザーか確認
@@ -81,7 +90,8 @@
               password: password,
               name: fullname,
               school: school,
-              grade: grade
+              grade: grade,
+              grade_year: currentAcademicYear
             })
             .eq('email', email)
             .select()
@@ -102,6 +112,7 @@
               name: fullname,
               school: school,
               grade: grade,
+              grade_year: currentAcademicYear,
               points: 0
             }])
             .select()

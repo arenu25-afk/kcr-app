@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ミニゲーム | 九州中央リハビリテーション学院</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#005bac">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="九リハアプリ">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <link rel="stylesheet" href="style.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.game-page {
+      display: block !important;
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+    }
+
+    body.game-page .top-header {
+      width: 100%;
+      margin: 0;
+      border-radius: 0;
+    }
+
+    .game-subbar {
+      max-width: 720px;
+      width: 100%;
+      margin: 16px auto 0;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .back-home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: transform 0.15s, background-color 0.15s;
+    }
+
+    .back-home-btn:hover {
+      background-color: #f1f5f9;
+      transform: translateY(-1px);
+    }
+
+    .best-score-pill {
+      background-color: #fff7ed;
+      color: #c2410c;
+      border: 2px solid #fdba74;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .game-container {
+      max-width: 720px;
+      width: 100%;
+      margin: 12px auto 28px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hud-panel {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      text-align: center;
+    }
+
+    .hud-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .hud-value.time-danger {
+      color: #dc2626;
+      animation: pulseText 0.6s infinite alternate;
+    }
+
+    .hud-value.combo-active {
+      color: #0284c7;
+    }
+
+    @keyframes pulseText {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      max-height: 62vh;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid #bfdbfe;
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.14);
+      background: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 100%);
+      touch-action: none;
+      user-select: none;
+    }
+
+    canvas#game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #ffffff;
+      z-index: 10;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 22px;
+      padding: 28px 24px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    .overlay-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #005bac;
+    }
+
+    .rule-list {
+      text-align: left;
+      margin: 14px 0 20px;
+      padding: 14px 16px;
+      background: #f8fafc;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      list-style: none;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .rule-list li + li {
+      margin-top: 6px;
+    }
+
+    .result-score {
+      font-size: 42px;
+      font-weight: 900;
+      color: #ea580c;
+      margin: 8px 0;
+    }
+
+    .result-sub {
+      font-size: 14px;
+      color: #475569;
+      margin-bottom: 18px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #0284c7, #005bac);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 28px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .secondary-btn {
+      background: #e2e8f0;
+      color: #1e293b;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .game-tip {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body class="dashboard-body game-page">
+  <header class="top-header">
+    <h1>九州中央リハビリテーション学院</h1>
+  </header>
+
+  <div class="game-subbar">
+    <a href="index.html" class="back-home-btn">← ホームに戻る</a>
+    <div class="best-score-pill">🏆 ハイスコア: <span id="best-score">0</span></div>
+  </div>
+
+  <main class="game-container">
+    <div class="hud-panel">
+      <div>
+        <div class="hud-label">残り時間</div>
+        <div class="hud-value" id="hud-time">30.0s</div>
+      </div>
+      <div>
+        <div class="hud-label">スコア</div>
+        <div class="hud-value" id="hud-score">0</div>
+      </div>
+      <div>
+        <div class="hud-label">コンボ</div>
+        <div class="hud-value" id="hud-combo">0</div>
+      </div>
+    </div>
+
+    <div class="stage-wrapper">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- スタート画面 -->
+      <div class="overlay-screen" id="start-overlay">
+        <div class="overlay-card">
+          <h2 class="overlay-title">⚡ タップリフレッシュ</h2>
+          <p style="margin:0; font-size:14px; color:#475569;">制限時間30秒！画面に飛び出すターゲットを素早くタップしてスコアを稼ごう！</p>
+          <ul class="rule-list">
+            <li>🍊 <strong>みかん / 💪 パワー</strong>：タップで <strong>+100点</strong></li>
+            <li>⭐ <strong>ゴールデン星</strong>：タップで <strong>+300点</strong></li>
+            <li>💣 <strong>爆弾</strong>：タップすると <strong>-150点 &amp; コンボリセット</strong></li>
+          </ul>
+          <div class="btn-group">
+            <button type="button" class="start-btn" id="start-btn">ゲームスタート！</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- リザルト画面 -->
+      <div class="overlay-screen hidden" id="result-overlay">
+        <div class="overlay-card">
+          <h2 class="overlay-title">🎉 タイムアップ！</h2>
+          <div class="result-score" id="final-score">0</div>
+          <div class="result-sub" id="result-comment">お疲れさまでした！</div>
+          <div class="btn-group">
+            <button type="button" class="start-btn" id="retry-btn">もう一度遊ぶ</button>
+            <a href="index.html" class="secondary-btn">ホームへ</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="game-tip">※ 息抜き用ミニゲームのため、ポイントの増減はありません。</p>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const timeEl = document.getElementById('hud-time');
+    const scoreEl = document.getElementById('hud-score');
+    const comboEl = document.getElementById('hud-combo');
+    const bestEl = document.getElementById('best-score');
+
+    const startOverlay = document.getElementById('start-overlay');
+    const resultOverlay = document.getElementById('result-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const retryBtn = document.getElementById('retry-btn');
+    const finalScoreEl = document.getElementById('final-score');
+    const resultCommentEl = document.getElementById('result-comment');
+
+    const BEST_SCORE_KEY = 'kyuriha_minigame_best_v1';
+    let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+    bestEl.textContent = bestScore.toLocaleString();
+
+    const GAME_DURATION = 30; // 秒
+    let state = 'idle'; // 'idle' | 'playing' | 'ended'
+    let timeLeft = GAME_DURATION;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+
+    let entities = [];
+    let particles = [];
+    let floatingTexts = [];
+    let spawnTimer = 0;
+    let lastTimestamp = 0;
+    let animFrameId = null;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getLogicalSize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }
+
+    function updateHud() {
+      timeEl.textContent = `${Math.max(0, timeLeft).toFixed(1)}s`;
+      timeEl.classList.toggle('time-danger', state === 'playing' && timeLeft <= 5);
+
+      scoreEl.textContent = score.toLocaleString();
+      comboEl.textContent = combo > 0 ? `${combo} HIT` : '0';
+      comboEl.classList.toggle('combo-active', combo >= 3);
+    }
+
+    function spawnEntity() {
+      const { width, height } = getLogicalSize();
+      const roll = Math.random();
+
+      let kind = 'normal';
+      let emoji = Math.random() < 0.5 ? '🍊' : '💪';
+      let basePoints = 100;
+      let radius = 30;
+
+      if (roll < 0.22) {
+        kind = 'bomb';
+        emoji = '💣';
+        basePoints = -150;
+        radius = 30;
+      } else if (roll < 0.36) {
+        kind = 'star';
+        emoji = '⭐';
+        basePoints = 300;
+        radius = 27;
+      }
+
+      const margin = 44;
+      const x = margin + Math.random() * Math.max(40, width - margin * 2);
+      const y = height + radius + 10;
+
+      const progress = 1 - timeLeft / GAME_DURATION;
+      const speedMultiplier = 1 + progress * 0.45;
+
+      const vy = -(320 + Math.random() * 150) * speedMultiplier;
+      const vx = ((width / 2 - x) * 0.35) + (Math.random() - 0.5) * 120;
+
+      entities.push({
+        kind,
+        emoji,
+        basePoints,
+        radius,
+        x,
+        y,
+        vx,
+        vy,
+        gravity: 540,
+        rotation: (Math.random() - 0.5) * 0.4,
+        vRot: (Math.random() - 0.5) * 4,
+        hit: false
+      });
+    }
+
+    function addParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 70 + Math.random() * 150;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.45 + Math.random() * 0.2,
+          maxLife: 0.65,
+          radius: 4 + Math.random() * 4,
+          color
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 0.75,
+        maxLife: 0.75
+      });
+    }
+
+    function handlePointerDown(e) {
+      if (state !== 'playing') return;
+
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        if (ent.hit) continue;
+
+        const dx = px - ent.x;
+        const dy = py - ent.y;
+        const hitRadius = ent.radius * 1.25;
+
+        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+          ent.hit = true;
+
+          if (ent.kind === 'bomb') {
+            combo = 0;
+            score = Math.max(0, score + ent.basePoints);
+            addParticles(ent.x, ent.y, '#ef4444', 14);
+            addFloatingText(ent.x, ent.y - 10, `${ent.basePoints}`, '#dc2626');
+          } else {
+            combo += 1;
+            if (combo > maxCombo) maxCombo = combo;
+            const bonusMultiplier = 1 + Math.min(combo - 1, 10) * 0.1;
+            const gained = Math.round(ent.basePoints * bonusMultiplier);
+            score += gained;
+
+            const burstColor = ent.kind === 'star' ? '#f59e0b' : '#0284c7';
+            addParticles(ent.x, ent.y, burstColor, 12);
+            const label = combo >= 2 ? `+${gained} (${combo}コンボ!)` : `+${gained}`;
+            addFloatingText(ent.x, ent.y - 10, label, '#0369a1');
+          }
+
+          entities.splice(i, 1);
+          updateHud();
+          return;
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerdown', handlePointerDown);
+
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        updateHud();
+        endGame();
+        return;
+      }
+
+      const progress = 1 - timeLeft / GAME_DURATION;
+      const spawnInterval = Math.max(0.28, 0.68 - progress * 0.34);
+
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnEntity();
+      }
+
+      const { height } = getLogicalSize();
+
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        ent.x += ent.vx * dt;
+        ent.y += ent.vy * dt;
+        ent.vy += ent.gravity * dt;
+        ent.rotation += ent.vRot * dt;
+
+        if (ent.y - ent.radius > height + 40 && ent.vy > 0) {
+          if (ent.kind !== 'bomb') {
+            combo = 0;
+          }
+          entities.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 55 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      updateHud();
+    }
+
+    function draw() {
+      const { width, height } = getLogicalSize();
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.arc(width * 0.2, height * 0.25, 65, 0, Math.PI * 2);
+      ctx.arc(width * 0.82, height * 0.35, 85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      for (const ent of entities) {
+        ctx.save();
+        ctx.translate(ent.x, ent.y);
+        ctx.rotate(ent.rotation);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, ent.radius, 0, Math.PI * 2);
+        if (ent.kind === 'bomb') {
+          ctx.fillStyle = '#fee2e2';
+          ctx.strokeStyle = '#ef4444';
+        } else if (ent.kind === 'star') {
+          ctx.fillStyle = '#fef3c7';
+          ctx.strokeStyle = '#f59e0b';
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#38bdf8';
+        }
+        ctx.lineWidth = 3;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = `${Math.round(ent.radius * 1.15)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ent.emoji, 0, 2);
+        ctx.restore();
+      }
+
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = '800 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      draw();
+
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      resizeCanvas();
+      state = 'playing';
+      timeLeft = GAME_DURATION;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      entities = [];
+      particles = [];
+      floatingTexts = [];
+      spawnTimer = 0.4;
+      lastTimestamp = performance.now();
+
+      startOverlay.classList.add('hidden');
+      resultOverlay.classList.add('hidden');
+      updateHud();
+
+      if (!animFrameId) {
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function endGame() {
+      state = 'ended';
+      finalScoreEl.textContent = `${score.toLocaleString()} 点`;
+
+      let isNewRecord = false;
+      if (score > bestScore) {
+        bestScore = score;
+        isNewRecord = true;
+        localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+        bestEl.textContent = bestScore.toLocaleString();
+      }
+
+      let rankMessage = 'ナイスリフレッシュ！';
+      if (score >= 4500) rankMessage = '神業レベルの反射神経！最高コンボ: ' + maxCombo;
+      else if (score >= 2500) rankMessage = 'すごいテンポ！いい気分転換になりましたね（最大' + maxCombo + 'コンボ）';
+      else if (score >= 1000) rankMessage = 'いい調子！隙間時間の息抜きにぴったり（最大' + maxCombo + 'コンボ）';
+      else rankMessage = 'お疲れさまでした！爆弾に気をつけて再挑戦しよう！';
+
+      resultCommentEl.textContent = isNewRecord ? `🏆 ハイスコア更新！ ${rankMessage}` : rankMessage;
+      resultOverlay.classList.remove('hidden');
+    }
+
+    startBtn.addEventListener('click', startGame);
+    retryBtn.addEventListener('click', startGame);
+
+    draw();
+    updateHud();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .catch(err => console.error('SW登録失敗:', err));
+      });
+    }
+  </script>
+</body>
+</html>

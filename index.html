@@ -225,13 +225,13 @@
         <p>クイズに答えてポイントGET！</p>
       </a>
 
-      <a href="#" class="menu-card card-game">
+      <a href="game.html" class="menu-card card-game">
         <div class="card-icon">🎮</div>
         <h3>ミニゲーム</h3>
         <p>隙間時間に遊んで息抜き</p>
       </a>
 
-      <a href="#" class="menu-card card-info">
+      <a href="gakka.html" class="menu-card card-info">
         <div class="card-icon">🏫</div>
         <h3>学科説明</h3>
         <p>各学科の特徴や学びを紹介</p>
@@ -248,7 +248,7 @@
   <!-- 右下フッター（お問い合わせ・ログアウト） -->
   <footer class="bottom-footer">
     <div class="footer-actions">
-      <a href="#" class="btn-footer contact-btn">💬 お問い合わせ</a>
+      <a href="contact.html" class="btn-footer contact-btn">💬 お問い合わせ</a>
       <button id="logout-btn" class="btn-footer logout-btn">🚪 ログアウト</button>
     </div>
   </footer>
@@ -260,6 +260,61 @@
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+    // 現在の年度を取得（4月1日切り替わり）
+    function getCurrentAcademicYear() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      return month >= 4 ? year : year - 1;
+    }
+
+    // 4月1日進級判定＆Supabase自動更新
+    async function checkAndPromoteGrade(user) {
+      const currentAcademicYear = getCurrentAcademicYear();
+      let baseYear = user.grade_year;
+
+      // 既存ユーザーでgrade_yearが未設定の場合は、現在の年度を初期基準として保存
+      if (!baseYear) {
+        const { data: updated } = await supabaseClient
+          .from('users')
+          .update({ grade_year: currentAcademicYear })
+          .eq('email', user.email)
+          .select()
+          .maybeSingle();
+        return updated || { ...user, grade_year: currentAcademicYear };
+      }
+
+      const diff = currentAcademicYear - baseYear;
+      if (diff <= 0) {
+        return user;
+      }
+
+      const grades = ['1年', '2年', '3年', '既卒生'];
+      const currentIdx = grades.indexOf(user.grade);
+      let nextGrade = user.grade;
+
+      if (currentIdx !== -1 && currentIdx < grades.length - 1) {
+        const nextIdx = Math.min(currentIdx + diff, grades.length - 1);
+        nextGrade = grades[nextIdx];
+      }
+
+      const { data: promotedUser, error } = await supabaseClient
+        .from('users')
+        .update({
+          grade: nextGrade,
+          grade_year: currentAcademicYear
+        })
+        .eq('email', user.email)
+        .select()
+        .maybeSingle();
+
+      if (!error && promotedUser) {
+        return promotedUser;
+      }
+
+      return { ...user, grade: nextGrade, grade_year: currentAcademicYear };
+    }
 
     // ユーザー情報表示 & Supabaseデータ同期処理
     async function initUserProfile() {
@@ -273,14 +328,15 @@
       renderUserData(currentUser);
 
       // Supabaseの users テーブルから最新情報を取得
-      const { data: dbUser, error } = await supabaseClient
+      const { data: dbUser } = await supabaseClient
         .from('users')
         .select('*')
         .eq('email', currentUser.email)
         .maybeSingle();
 
       if (dbUser) {
-        currentUser = dbUser;
+        // 4月1日を過ぎていれば自動進級を実行
+        currentUser = await checkAndPromoteGrade(dbUser);
         localStorage.setItem('currentUser', JSON.stringify(currentUser));
         renderUserData(currentUser);
       }

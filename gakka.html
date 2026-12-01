@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学科説明</title>
+  <!-- PWA設定 -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#005bac">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="九リハアプリ">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dept-main-card {
+      background: #ffffff;
+      padding: 28px 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 820px;
+      margin: 20px auto 96px auto;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .dept-main-card h2 {
+      font-size: 24px;
+      color: #0f172a;
+      margin: 0 0 8px 0;
+    }
+
+    .dept-lead-text {
+      font-size: 14px;
+      color: #475569;
+      margin: 0 0 24px 0;
+      line-height: 1.6;
+    }
+
+    /* 学科カード一覧グリッド */
+    .dept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      text-align: left;
+    }
+
+    /* 学科カード（学科名とサブ説明文のみのシンプル構成） */
+    .dept-card {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 22px 20px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+
+    .dept-card:hover {
+      border-color: #16a34a;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .dept-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .green-arrow-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #16a34a;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .dept-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 0;
+    }
+
+    .dept-old-name {
+      font-size: 12px;
+      font-weight: bold;
+      color: #64748b;
+      margin: 0 0 8px 34px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .dept-summary {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #334155;
+      margin: 8px 0 0 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* 右下の薄いアルファベット透かし */
+    .watermark-code {
+      position: absolute;
+      right: 12px;
+      bottom: 4px;
+      font-size: 68px;
+      font-weight: 900;
+      color: rgba(22, 163, 74, 0.08);
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
+    /* 下部固定「ホームに戻る」バー（他ページと完全同一） */
+    .btn-container {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border-top: 1px solid #e2e8f0;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) 16px;
+      box-sizing: border-box;
+      z-index: 900;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-home {
+      display: block;
+      width: 100%;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 12px;
+      background-color: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      text-decoration: none;
+      text-align: center;
+      box-sizing: border-box;
+      transition: background-color 0.2s;
+    }
+
+    .btn-home:hover {
+      background-color: #e2e8f0;
+    }
+
+    /* 詳細モーダル（他ページのモーダルデザインと統一） */
+    .dept-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(15, 23, 42, 0.75);
+      z-index: 1000;
+      overflow-y: auto;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .dept-modal-overlay.active {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .dept-modal-card {
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 820px;
+      margin: 16px auto 40px auto;
+      overflow: hidden;
+      text-align: left;
+      box-sizing: border-box;
+    }
+
+    .modal-header-bar {
+      background-color: #005bac;
+      color: #ffffff;
+      padding: 20px 22px;
+      position: relative;
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .modal-dept-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+      padding-right: 40px;
+    }
+
+    .modal-dept-sub {
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0;
+      opacity: 0.95;
+    }
+
+    .modal-body {
+      padding: 22px 20px;
+    }
+
+    .detail-section {
+      margin-bottom: 26px;
+    }
+
+    .detail-section h3 {
+      font-size: 17px;
+      font-weight: 800;
+      color: #005bac;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin: 0 0 12px 0;
+    }
+
+    /* 基本情報テーブル */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .spec-table th, .spec-table td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 12px;
+      text-align: left;
+    }
+
+    .spec-table th {
+      background-color: #f8fafc;
+      width: 34%;
+      font-weight: bold;
+      color: #334155;
+    }
+
+    /* 比較表（OT/PT） */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .compare-table th, .compare-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px;
+    }
+
+    .compare-table th {
+      background-color: #eff6ff;
+      color: #1e3a8a;
+      font-weight: bold;
+    }
+
+    /* カリキュラムグリッド */
+    .curr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .curr-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .curr-box h4 {
+      margin: 0 0 6px 0;
+      font-size: 15px;
+      color: #0f172a;
+      font-weight: bold;
+    }
+
+    .curr-box p {
+      margin: 0;
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.6;
+    }
+
+    /* 時間割（スマホ横スクロール対応） */
+    .term-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #1e293b;
+      margin: 12px 0 8px;
+    }
+
+    .term-badge::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #16a34a;
+    }
+
+    .timetable-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: #ffffff;
+    }
+
+    .timetable {
+      width: 100%;
+      min-width: 580px;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+      table-layout: fixed;
+    }
+
+    .timetable th {
+      background-color: #7f8386;
+      color: #ffffff;
+      padding: 9px 6px;
+      border: 1px solid #94a3b8;
+      font-weight: bold;
+    }
+
+    .timetable th:first-child {
+      width: 112px;
+    }
+
+    .timetable td {
+      padding: 10px 6px;
+      border: 1px solid #94a3b8;
+      line-height: 1.45;
+      vertical-align: middle;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    .timetable td.empty-cell {
+      background-color: #ffffff;
+    }
+
+    /* 学科別時間割カラー */
+    .tt-ot td.period-col { background-color: #b5e6c5; font-weight: bold; }
+    .tt-ot td.has-class  { background-color: #ddf3e4; }
+
+    .tt-pt td.period-col { background-color: #bcc3e6; font-weight: bold; }
+    .tt-pt td.has-class  { background-color: #dfe3f3; }
+
+    .tt-ns td.period-col { background-color: #e4e6b5; font-weight: bold; }
+    .tt-ns td.has-class  { background-color: #f3f4dd; }
+
+    .tt-cw td.period-col { background-color: #e6cbb5; font-weight: bold; }
+    .tt-cw td.has-class  { background-color: #f4e6dd; }
+
+    .tt-is td.period-col { background-color: #e6b8b8; font-weight: bold; }
+    .tt-is td.has-class  { background-color: #f6e8e8; }
+
+    /* インタビューカード */
+    .voice-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #005bac;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .voice-header {
+      font-weight: bold;
+      font-size: 15px;
+      color: #005bac;
+      margin-bottom: 4px;
+    }
+
+    .voice-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .voice-q {
+      font-weight: bold;
+      font-size: 13px;
+      color: #0f172a;
+      margin: 8px 0 2px;
+    }
+
+    .voice-text {
+      font-size: 13px;
+      line-height: 1.65;
+      color: #334155;
+      margin: 0;
+    }
+
+    /* アコーディオン（3つのポリシー用） */
+    details.policy-accordion {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+
+    details.policy-accordion summary {
+      font-weight: bold;
+      font-size: 14px;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    details.policy-accordion p, details.policy-accordion ul {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #475569;
+      margin: 8px 0 0 0;
+      padding-left: 18px;
+    }
+
+    .btn-modal-close-bottom {
+      width: 100%;
+      padding: 12px;
+      background-color: #94a3b8;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .btn-modal-close-bottom:hover {
+      background-color: #64748b;
+    }
+
+    @media (max-width: 600px) {
+      .dept-main-card {
+        padding: 22px 14px;
+      }
+      .dept-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal-body {
+        padding: 16px 14px;
+      }
+      .spec-table th {
+        width: 38%;
+      }
+    }
+  </style>
+</head>
+<body class="dashboard-body">
+
+  <header class="top-header">
+    <h1>九州中央リハビリテーション学院</h1>
+  </header>
+
+  <main class="portal-grid">
+    <div class="dept-main-card">
+      <h2>学科説明</h2>
+      <p class="dept-lead-text">各学科をタップすると、資格・カリキュラム・1年生の時間割・先輩メッセージなどの詳細を確認できます。</p>
+
+      <div class="dept-grid">
+        <!-- 1. 作業療法学科 -->
+        <div class="dept-card" onclick="openDeptModal('ot')">
+          <div class="dept-title-row">
+            <span class="green-arrow-icon">➔</span>
+            <h3 class="dept-title">作業療法学科</h3>
+          </div>
+          <p class="dept-summary">身体や精神に障害を持ち日常生活が困難な方に対し、作業活動やものづくりを通して訓練や指導を行います。</p>
+          <div class="watermark-code">OT</div>
+        </div>
+
+        <!-- 2. 理学療法学科 -->
+        <div class="dept-card" onclick="openDeptModal('pt')">
+          <div class="dept-title-row">
+            <span class="green-arrow-icon">➔</span>
+            <h3 class="dept-title">理学療法学科</h3>
+          </div>
+          <p class="dept-summary">授業に実践的な演習やグループワークを組み込むことで、就職後も即戦力となれるような体制をとっています。</p>
+          <div class="watermark-code">PT</div>
+        </div>
+
+        <!-- 3. 看護学科 -->
+        <div class="dept-card" onclick="openDeptModal('ns')">
+          <div class="dept-title-row">
+            <span class="green-arrow-icon">➔</span>
+            <h3 class="dept-title">看護学科</h3>
+          </div>
+          <p class="dept-summary">医師の診察・手術の補助のほか、患者さんの入院生活を安楽にするための方法を学びます。</p>
+          <div class="watermark-code">NS</div>
+        </div>
+
+        <!-- 4. 介護福祉学科 -->
+        <div class="dept-card" onclick="openDeptModal('cw')">
+          <div class="dept-title-row">
+            <span class="green-arrow-icon">➔</span>
+            <h3 class="dept-title">介護福祉学科</h3>
+          </div>
+          <p class="dept-summary">利用者様や現場スタッフとの人間的なふれあいを通して、介護福祉士としての必要な知識・技術・態度を育みます。</p>
+          <div class="watermark-code">CW</div>
+        </div>
+
+        <!-- 5. 情報システム学科 -->
+        <div class="dept-card" onclick="openDeptModal('is')">
+          <div>
+            <div class="dept-title-row">
+              <span class="green-arrow-icon">➔</span>
+              <h3 class="dept-title">情報システム学科</h3>
+            </div>
+            <div class="dept-old-name">旧デジタルソリューション学科</div>
+          </div>
+          <p class="dept-summary">2026年4月より「ITシステムコース」と「ゲーム・Webクリエイターコース」を導入し、専門的な学びを提供します。</p>
+          <div class="watermark-code">IS</div>
+        </div>
+
+        <!-- 6. 国際介護学科 -->
+        <div class="dept-card" onclick="openDeptModal('icw')">
+          <div class="dept-title-row">
+            <span class="green-arrow-icon">➔</span>
+            <h3 class="dept-title">国際介護学科</h3>
+          </div>
+          <p class="dept-summary">日本で「介護福祉士」の資格取得を目指す留学生を受け入れています。入学後は日本語学習支援やアルバイトを紹介しています。</p>
+          <div class="watermark-code">CW</div>
+        </div>
+      </div>
+
+      <div class="btn-container">
+        <a href="index.html" class="btn-home">ホームに戻る</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- 学科詳細モーダル -->
+  <div class="dept-modal-overlay" id="dept-modal" onclick="closeDeptModal(event)">
+    <div class="dept-modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header-bar">
+        <button type="button" class="modal-close-btn" onclick="closeDeptModal()">×</button>
+        <h3 class="modal-dept-title" id="modal-title">-</h3>
+        <p class="modal-dept-sub" id="modal-sub">-</p>
+      </div>
+      <div class="modal-body" id="modal-body-content">
+        <!-- JSで詳細挿入 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const deptData = {
+      ot: {
+        title: '作業療法学科',
+        sub: '身体や精神に障害を持ち日常生活が困難な方に対し、作業活動やものづくりを通して訓練や指導を行います。',
+        html: `
+          <div class="detail-section">
+            <h3>📋 学科基本データ</h3>
+            <table class="spec-table">
+              <tr><th>学科名</th><td>作業療法学科</td></tr>
+              <tr><th>区分・修業年限</th><td>昼間部・4年</td></tr>
+              <tr><th>定員</th><td>40名</td></tr>
+              <tr><th>取得可能な資格</th><td>作業療法士国家試験受験資格</td></tr>
+              <tr><th>付与される称号</th><td>高度専門士</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>💡 作業療法士とは・学科の特長</h3>
+            <p style="font-size:14px; line-height:1.7;"><strong>「こころ」と「からだ」の生活機能を向上させるスペシャリスト。</strong><br>
+            身体や精神に障害を持ち日常生活が困難な方に対し、作業活動やものづくりを通して訓練や指導を行います。原因を探し、身体機能面・精神機能面・社会的機能面からの治療・支援を主軸として、福祉用具導入や住宅改修といった環境面からもアプローチします。</p>
+            <p style="font-size:14px; line-height:1.7;">講師全員が臨床の現場や公的機関の委員、熊本県作業療法士会などで活躍。認知症の予防や改善など新しい領域も広がっています。<strong>Change・Challenge・Chance</strong>で作業療法士を<strong>Calling（天職）</strong>に！</p>
+            <table class="compare-table">
+              <tr><th>対象領域</th><th>作業療法</th><th>理学療法</th></tr>
+              <tr><td>身体障害</td><td>◎</td><td>◎</td></tr>
+              <tr><td>精神障害</td><td>◎</td><td>△</td></tr>
+              <tr><td>発達障害</td><td>○</td><td>○</td></tr>
+              <tr><td>老年期障害</td><td>◎</td><td>◎</td></tr>
+              <tr><td>スポーツ障害</td><td>△</td><td>◎</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>📚 主なカリキュラム</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>作業療法評価学</h4><p>関節の動きや筋力の強さ、感覚障害の程度などを把握するための計測法や検査法を学習します。</p></div>
+              <div class="curr-box"><h4>基礎作業学実習</h4><p>陶芸・木工・革細工などの手工芸を用い、身体機能や心理的安定に活かす技法と作品制作を学びます。</p></div>
+              <div class="curr-box"><h4>作業療法治療学</h4><p>関連施設と連携し、学生が考えた体操の実施（2年）やプログラム作成練習（3年）など実践経験を積みます。</p></div>
+              <div class="curr-box"><h4>精神障害治療学</h4><p>精神疾患に応じた治療方法を座学で学ぶほか、臨床でよく用いられる療法やスキルを演習で習得します。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>🗓 1年生時間割（2025年度実績）</h3>
+            <p style="font-size:12px; color:#64748b; margin:0 0 4px;">※スマホでは横にスクロールできます</p>
+            <div class="term-badge">前期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-ot">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">臓器血管系<br>解剖生理学II</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">情報処理学</td>
+                  <td class="has-class">生命論理</td>
+                  <td class="empty-cell"></td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">神経系<br>解剖生理学III</td>
+                  <td class="has-class">人間発達学I</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">作業療法学<br>概論</td>
+                  <td class="has-class">HR</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">基礎セミナー</td>
+                  <td class="has-class">運動機能学I</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">神経系<br>解剖生理学I</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">人間関係学</td>
+                  <td class="has-class">リハビリテーション<br>概論</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">臓器血管系<br>解剖生理学I</td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="term-badge">後期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-ot">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class" rowspan="2">運動機能学<br>II・III</td>
+                  <td class="has-class">身体障害<br>評価学I</td>
+                  <td class="has-class">作業療法学<br>概論演習</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">福祉用具学I</td>
+                  <td class="has-class">総合英語</td>
+                  <td class="has-class">人間発達学II</td>
+                  <td class="has-class">コミュニケーション論</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class" rowspan="2">生理学実習</td>
+                  <td class="has-class" rowspan="2">基礎作業学<br>実習I</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">精神障害<br>評価学I</td>
+                  <td class="has-class">神経系<br>解剖生理学II</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">臓器血管系<br>解剖生理学II</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>💬 在学生・卒業生メッセージ</h3>
+            <div class="voice-card">
+              <div class="voice-header">在学生：宮部 和期 さん</div>
+              <div class="voice-meta">学歴：くまもと清陵高校卒業</div>
+              <div class="voice-q">Q. この学院に入ったきっかけは？</div>
+              <p class="voice-text">オープンキャンパスに参加した際、先輩方の明るい雰囲気や先生方の優しい対応を目にして、ここで学びたいと感じました。</p>
+              <div class="voice-q">Q. これから目指す人へ</div>
+              <p class="voice-text">陶芸などの作業を用いてリハビリをするのがとても面白い職業です。友達と助け合い、試験を乗り越えた達成感は何事にも代えがたいです！</p>
+            </div>
+            <div class="voice-card">
+              <div class="voice-header">卒業生（2024年度）：橋本 莉子 さん</div>
+              <div class="voice-meta">学歴：秀岳館高校卒業 ／ 勤務先：済生会熊本病院</div>
+              <p class="voice-text">現在、急性期病院で脳卒中の患者さまを中心にリハビリを担当しています。患者さまの笑顔や感謝の言葉をいただけた瞬間に大きなやりがいを感じます。充実した4年間を過ごせたのはクラスメイトや先生方の温かいサポートのおかげです。</p>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>📜 3つのポリシー</h3>
+            <details class="policy-accordion"><summary>アドミッション・ポリシー（入学者受け入れ方針）</summary><ul><li>他者へのいたわり、思いやり、優しさを備えた者</li><li>人との交流が好きでコミュニケーション能力がある者</li><li>学生として規範的な態度、行動がとれる者</li><li>作業療法学の修得に真摯で熱意を持って自発的に取り組める者</li></ul></details>
+            <details class="policy-accordion"><summary>カリキュラム・ポリシー（教育課程の編成・実施方針）</summary><ul><li>国家試験合格を見据えたStep by Stepの段階的カリキュラム編成</li><li>座学と演習、臨床実習を有機的にリンクさせ即戦力としての臨床能力を向上</li><li>各領域（病院・地域）と分野（身障・精神・発達・老年）のバランスの取れた実習編成</li></ul></details>
+            <details class="policy-accordion"><summary>ディプロマ・ポリシー（卒業認定に関する方針）</summary><ul><li>生命の尊厳、他者への思いやりを基本とした医療人としての倫理観の育成</li><li>社会人として調和のとれた個性の育成とより専門的な知識・技術の修得</li><li>コミュニケーション能力を持ち、他者と協調し自己の責任を全うできる人材育成</li></ul></details>
+          </div>
+          <button type="button" class="btn-modal-close-bottom" onclick="closeDeptModal()">閉じる</button>
+        `
+      },
+
+      pt: {
+        title: '理学療法学科',
+        sub: '授業に実践的な演習やグループワークを組み込むことで、就職後も即戦力となれるような体制をとっています。',
+        html: `
+          <div class="detail-section">
+            <h3>📋 学科基本データ</h3>
+            <table class="spec-table">
+              <tr><th>学科名</th><td>理学療法学科</td></tr>
+              <tr><th>区分・修業年限</th><td>昼間部・4年</td></tr>
+              <tr><th>定員</th><td>80名</td></tr>
+              <tr><th>取得可能な資格</th><td>理学療法士国家試験受験資格</td></tr>
+              <tr><th>付与される称号</th><td>高度専門士</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>💡 理学療法士とは・学科の特長</h3>
+            <p style="font-size:14px; line-height:1.7;"><strong>関節運動や筋力を向上させるスペシャリスト。</strong><br>
+            骨折・捻挫などの運動器障害、脳卒中による後遺症、心臓や呼吸器などの内部障害リハビリテーションに加え、スポーツ器具の開発や健康増進・介護予防まで幅広いフィールドで活躍します。</p>
+            <p style="font-size:14px; line-height:1.7;">専門理学療法士・心臓リハビリテーション指導士・呼吸療法認定士などプラスαの資格を持つ多彩な講師が在籍。実習先は熊本県内はもちろん九州各地・関東・関西まで希望の進路に沿って選択できます。</p>
+            <table class="compare-table">
+              <tr><th>対象領域</th><th>理学療法</th><th>作業療法</th></tr>
+              <tr><td>身体障害</td><td>◎</td><td>◎</td></tr>
+              <tr><td>精神障害</td><td>△</td><td>◎</td></tr>
+              <tr><td>発達障害</td><td>○</td><td>○</td></tr>
+              <tr><td>老年期障害</td><td>◎</td><td>◎</td></tr>
+              <tr><td>スポーツ障害</td><td>◎</td><td>△</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>📚 主なカリキュラム</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>日常生活活動学演習</h4><p>自分の身体で体験し試行錯誤しながら、対象者の生活動作を援助する方法・技術を学びます。</p></div>
+              <div class="curr-box"><h4>運動療法学演習</h4><p>運動能力の回復やスポーツ競技力向上のための効果的な運動指導を学ぶ、実技中心の人気授業です。</p></div>
+              <div class="curr-box"><h4>理学療法評価学</h4><p>対象者の“今”を正確に捉える評価の基礎から応用、豊富な実技指導まで幅広く学習します。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>🗓 1年生時間割（2025年度実績）</h3>
+            <p style="font-size:12px; color:#64748b; margin:0 0 4px;">※スマホでは横にスクロールできます</p>
+            <div class="term-badge">前期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-pt">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">神経系<br>解剖生理学III</td>
+                  <td class="has-class">基礎セミナー</td>
+                  <td class="has-class">人間発達学I</td>
+                  <td class="has-class">臓器血管系<br>解剖生理学II</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">運動機能学I</td>
+                  <td class="has-class" rowspan="2">情報処理学</td>
+                  <td class="has-class">リハビリテーション<br>概論</td>
+                  <td class="has-class">理学療法学概論</td>
+                  <td class="has-class">臓器血管系<br>解剖生理学I</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="has-class">生命倫理</td>
+                  <td class="has-class">総合英語</td>
+                  <td class="has-class">人間関係学</td>
+                  <td class="has-class">神経系<br>解剖生理学I</td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="term-badge">後期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-pt">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">機能障害学</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class" rowspan="2">運動療法学<br>概論演習</td>
+                  <td class="has-class">人間発達学II</td>
+                  <td class="empty-cell"></td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">運動機能学II</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">運動機能学III</td>
+                  <td class="has-class">臓器血管系<br>解剖生理学III</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class" rowspan="2">生理学実習</td>
+                  <td class="has-class">理学療法評価学I</td>
+                  <td class="has-class">コミュニケーション演習</td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="empty-cell"></td>
+                  <td class="has-class">運動療法学総論</td>
+                  <td class="has-class">コミュニケーション論</td>
+                  <td class="has-class">神経系<br>解剖生理学II</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>💬 在学生・卒業生メッセージ</h3>
+            <div class="voice-card">
+              <div class="voice-header">在学生：松中 駿磨 さん</div>
+              <div class="voice-meta">学歴：東稜高校卒業</div>
+              <p class="voice-text">お手本となる先生方が多く、国家試験の合格率や就職率も高いため入学を決めました。期末試験前には先生方や先輩がアドバイスをくれ、仲間と切磋琢磨しながら楽しく勉強できます。</p>
+            </div>
+            <div class="voice-card">
+              <div class="voice-header">卒業生（2024年度）：永迫 光来 さん</div>
+              <div class="voice-meta">学歴：宮崎県立小林高校卒業 ／ 勤務先：西日本病院</div>
+              <p class="voice-text">地域包括ケア病棟で在宅復帰や職場復帰を目指したリハビリ・自宅環境調整を担当しています。クラスマッチや立志祭などの行事もあり、成長できる環境が揃った充実の4年間でした。</p>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>📜 3つのポリシー</h3>
+            <details class="policy-accordion"><summary>アドミッション・ポリシー（入学者受け入れ方針）</summary><ul><li>自分の目指す夢をあきらめず、前向きに努力する人</li><li>他者への思いやりとコミュニケーション能力・協調性を備えている人</li><li>理学療法士を目指すしっかりとした動機と意欲がある人</li><li>身体の運動のしくみに関心があり、基礎医学を学びたい人</li></ul></details>
+            <details class="policy-accordion"><summary>カリキュラム・ポリシー（教育課程の編成・実施方針）</summary><p>基礎・専門基礎・専門分野および臨床実習を段階的・体系的に配置。多様な演習科目により理論と実践（臨床）を結びつけ、自己解決能力を獲得できるカリキュラムを構成しています。</p></details>
+            <details class="policy-accordion"><summary>ディプロマ・ポリシー（卒業認定に関する方針）</summary><ul><li>理学療法士の仕事に誇りをもって取り組むことができる人</li><li>必要な知識・技術を身につけ臨床で活躍できる人</li><li>チームアプローチに必要なコミュニケーション力と研究活動ができる人</li></ul></details>
+          </div>
+          <button type="button" class="btn-modal-close-bottom" onclick="closeDeptModal()">閉じる</button>
+        `
+      },
+
+      ns: {
+        title: '看護学科',
+        sub: '医師の診察・手術の補助のほか、患者さんの入院生活を安楽にするための方法を学びます。',
+        html: `
+          <div class="detail-section">
+            <h3>📋 学科基本データ</h3>
+            <table class="spec-table">
+              <tr><th>学科名</th><td>看護学科</td></tr>
+              <tr><th>区分・修業年限</th><td>全日制・3年</td></tr>
+              <tr><th>定員</th><td>40名</td></tr>
+              <tr><th>取得可能な資格</th><td>看護師国家試験受験資格</td></tr>
+              <tr><th>称号・キャンパス</th><td>専門士 ／ 九州中央リハビリテーション学院 2号館</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>💡 看護師とは・学科の特長</h3>
+            <p style="font-size:14px; line-height:1.7;">医師の診察・手術の補助のほか、患者さんの入院生活を安楽にするための援助を行う医療チームの要です。<br>
+            看護とは<strong>精神（spirit）・知識（science）・技術（skill）</strong>の3要素の総合力。「みなさんの夢は私達の夢」を合言葉に、3年間で社会に通用する新人看護師へと育成します。</p>
+          </div>
+
+          <div class="detail-section">
+            <h3>📚 主なカリキュラム</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>基礎看護技術</h4><p>対象を理解する感性と思いやりの心を育みながら、健康回復・維持のための基本的実践能力を身につけます。</p></div>
+              <div class="curr-box"><h4>診療に伴う援助技術</h4><p>モデルや模擬薬・注射器を使用し、与薬や注射など安全で正確な技術を実践に近い環境で習得します。</p></div>
+              <div class="curr-box"><h4>母性看護学演習</h4><p>褥婦・新生児への看護に加え、新生児の清潔や全身状態を観察する「沐浴」などの大切さを学びます。</p></div>
+              <div class="curr-box"><h4>老年看護学概論</h4><p>高齢者を多側面から理解し、人生のゴールに近い生命と生活の安寧に貢献する看護の基盤を学びます。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>🗓 1年生時間割（2025年度実績）</h3>
+            <p style="font-size:12px; color:#64748b; margin:0 0 4px;">※スマホでは横にスクロールできます</p>
+            <div class="term-badge">前期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-ns">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">共通基本技術I<br>〈試験〉</td>
+                  <td class="has-class">HR</td>
+                  <td class="has-class">人間関係論</td>
+                  <td class="has-class">微生物学</td>
+                  <td class="has-class">日常生活援助<br>技術I(環境)</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">保健体育</td>
+                  <td class="has-class">生化学</td>
+                  <td class="has-class">基礎看護学<br>概論</td>
+                  <td class="has-class">英語</td>
+                  <td class="has-class">〈研修〉<br>日常生活援助<br>技術I（環境）</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">心理学</td>
+                  <td class="has-class">保険医療論</td>
+                  <td class="has-class">生活論<br>（衣）</td>
+                  <td class="has-class">薬理学</td>
+                  <td class="has-class">生活論<br>（住）</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="has-class">情報科学</td>
+                  <td class="has-class">日常生活援助<br>技術II(活動)</td>
+                  <td class="has-class">日常生活援助<br>技術II（食）</td>
+                  <td class="has-class">論理学</td>
+                  <td class="has-class">解剖生理学I</td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="term-badge">後期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-ns">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">解剖生理学I<br>〈試験〉</td>
+                  <td class="has-class">看護過程</td>
+                  <td class="has-class">薬理学</td>
+                  <td class="has-class">病理学</td>
+                  <td class="has-class">解剖生理学III</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">保健体育</td>
+                  <td class="has-class">成人看護学<br>概論</td>
+                  <td class="has-class">精神看護学<br>概論</td>
+                  <td class="has-class">治療学II<br>（呼吸器）</td>
+                  <td class="has-class">解剖生理学III</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">老年看護学<br>概論</td>
+                  <td class="has-class">共通基本技術<br>II（安全・安楽）</td>
+                  <td class="has-class">生命倫理学</td>
+                  <td class="has-class">教育学</td>
+                  <td class="has-class">実習OR</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="has-class">情報科学</td>
+                  <td class="has-class">栄養学</td>
+                  <td class="has-class">形態機能学</td>
+                  <td class="has-class">教育学</td>
+                  <td class="has-class">治療学II<br>（循環器）</td>
+                </tr>
+              </table>
+            </div>
+            <p style="font-size:12px; color:#475569; margin:4px 0 0;">※週ごとに変動あり ※各科目の授業終了後に試験実施（定期考査なし）</p>
+          </div>
+
+          <div class="detail-section">
+            <h3>💬 在学生・卒業生メッセージ</h3>
+            <div class="voice-card">
+              <div class="voice-header">在学生：藤本 凜 さん</div>
+              <div class="voice-meta">学歴：八代白百合学園高校卒業</div>
+              <p class="voice-text">オープンキャンパスでベッドから車いすへの移乗を体験し、声かけと専門知識が安全・安楽につながることを実感して入学しました。先生方の丁寧な指導のもと、仲間と支え合いながら成長を実感できる環境です。</p>
+            </div>
+            <div class="voice-card">
+              <div class="voice-header">卒業生（2014年度）：藤原 泰志 さん</div>
+              <div class="voice-meta">学歴：熊本西高校卒業 ／ 勤務先：国立病院機構 熊本医療センター（救命救急センター）</div>
+              <p class="voice-text">防災消防ヘリコプター「ひばり」での病院前診療や救急外来を担当しています。綺麗で広々した実習室や充実した物品、親身に寄り添ってくださった先生方から学んだ基礎が今の糧になっています。</p>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>📜 3つのポリシー</h3>
+            <details class="policy-accordion"><summary>アドミッション・ポリシー（入学者受け入れ方針）</summary><ul><li>礼儀正しく、明るく・素直で、配慮ができる人</li><li>他者の言葉に耳を傾け、自分の思いや考えを表現できる人</li><li>まわりの人への感謝の心を持ち、粘り強く取り組める人</li><li>知的好奇心旺盛で、自ら学ぶ姿勢をもっている人</li></ul></details>
+            <details class="policy-accordion"><summary>カリキュラム・ポリシー（教育課程の編成・実施方針）</summary><p>基礎・専門基礎・専門・統合分野（災害看護や地域看護など）を段階的に編成。3年間で社会に通用する新人看護師となれるよう、体験に重きを置いたきめ細やかな指導を行います。</p></details>
+            <details class="policy-accordion"><summary>ディプロマ・ポリシー（卒業認定に関する方針）</summary><p>人間としての権利を尊重する豊かな人間性、科学的根拠に基づいた看護実践能力、保健医療福祉チームの一員としての役割・責任を果たす基礎的能力を身につけることを目指します。</p></details>
+          </div>
+          <button type="button" class="btn-modal-close-bottom" onclick="closeDeptModal()">閉じる</button>
+        `
+      },
+
+      cw: {
+        title: '介護福祉学科',
+        sub: '利用者様や現場スタッフとの人間的なふれあいを通して、介護福祉士としての必要な知識・技術・態度を育みます。',
+        html: `
+          <div class="detail-section">
+            <h3>📋 学科基本データ</h3>
+            <table class="spec-table">
+              <tr><th>学科名</th><td>介護福祉学科</td></tr>
+              <tr><th>区分・修業年限</th><td>昼間部・2年</td></tr>
+              <tr><th>定員</th><td>40名</td></tr>
+              <tr><th>取得可能な資格</th><td>介護福祉士国家試験受験資格</td></tr>
+              <tr><th>称号・キャンパス</th><td>専門士 ／ 九州中央リハビリテーション学院 3号館</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>💡 介護福祉士とは・学科の特長</h3>
+            <p style="font-size:14px; line-height:1.7;">入学直後の5月から週1日（計10回）の介護事業所実習を実施し、早期から現場の空気を体験できます。さらに美容（エステティックケア）や娯楽、写真、音楽、手話・点字などの複合的カリキュラムで幅広いケア技術を習得できます。</p>
+          </div>
+
+          <div class="detail-section">
+            <h3>📚 主なカリキュラム</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>介護の基本</h4><p>自立へ向けた生活支援の専門性を学び、レクリエーション等で活動や参加の意欲を高める方法を習得します。</p></div>
+              <div class="curr-box"><h4>医療的ケア</h4><p>喀痰吸引や経管栄養、緊急時の対応など、根拠に基づいた安全で適切な医療的ケア技術を習得します。</p></div>
+              <div class="curr-box"><h4>生活支援技術</h4><p>尊厳の保持の観点から、ご利用者一人ひとりに合ったその人らしい生活継続の支援技術を学びます。</p></div>
+              <div class="curr-box"><h4>エステティックケア</h4><p>身だしなみを整え生活意欲を高めるフェイシャル・ハンド・ネイルケアの施術法と健康効果を学びます。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>🗓 1年生時間割（2025年度実績）</h3>
+            <p style="font-size:12px; color:#64748b; margin:0 0 4px;">※スマホでは横にスクロールできます</p>
+            <div class="term-badge">前期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-cw">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">手話</td>
+                  <td class="has-class">生活支援技術<br>IV</td>
+                  <td class="has-class">介護とリハビリ<br>テーション</td>
+                  <td class="has-class">人間の理解</td>
+                  <td class="has-class">介護総合演習I</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">生活支援技術II</td>
+                  <td class="has-class" rowspan="2">人間関係と<br>コミュニケーション</td>
+                  <td class="has-class">介護過程I</td>
+                  <td class="has-class">エンターテインメント</td>
+                  <td class="has-class">生活支援技術I</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">介護の基本I</td>
+                  <td class="has-class">エンターテインメント</td>
+                  <td class="has-class">認知症の理解A</td>
+                  <td class="has-class">介護の基本II</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="has-class">エンターテインメント</td>
+                  <td class="has-class">介護過程I</td>
+                  <td class="has-class">基礎科目演習</td>
+                  <td class="has-class">基礎科目演習</td>
+                  <td class="empty-cell"></td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="term-badge">後期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-cw">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">介護の基本III</td>
+                  <td class="has-class">介護過程II</td>
+                  <td class="has-class" rowspan="2">発達と老化<br>の理解B</td>
+                  <td class="has-class">生活支援技術<br>VIII</td>
+                  <td class="has-class">こころとからだの<br>しくみA</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">生活支援技術V</td>
+                  <td class="has-class" rowspan="2">人間関係と<br>コミュニケーション</td>
+                  <td class="has-class" rowspan="2">基礎科目演習</td>
+                  <td class="has-class">介護とリハビリ<br>テーション</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">介護の基本IV</td>
+                  <td class="has-class">発達と老化の<br>理解A</td>
+                  <td class="has-class">介護総合演習II</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="has-class">基礎科目演習</td>
+                  <td class="has-class">基礎科目演習</td>
+                  <td class="has-class">基礎科目演習</td>
+                  <td class="has-class">認知症の理解A</td>
+                  <td class="has-class">基礎科目演習</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>💰 介護福祉学科限定の支援制度</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>熊本県介護福祉士等 修学資金貸与制度</h4><p>月額50,000円（入学・就職準備金各20万円、国試対策費4万円）。資格取得後1年以内に熊本県内で就職し5年間（過疎地域3年）従事で返還免除。</p></div>
+              <div class="curr-box"><h4>離職者等再就職訓練 介護福祉士養成科</h4><p>熊本県立熊本高等技術専門校からの委託訓練制度。学納金無料（教科書・実習服等は自己負担）で2年間学び国家試験合格を目指せます。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>💬 在学生・卒業生メッセージ</h3>
+            <div class="voice-card">
+              <div class="voice-header">在学生：山本 凜太朗 さん</div>
+              <div class="voice-meta">学歴：熊本中央高校卒業</div>
+              <p class="voice-text">先生方が理解できるまで分かりやすく指導してくださる良い環境です。利用者様からの「ありがとう」という言葉が何よりのやりがいになる仕事です！</p>
+            </div>
+            <div class="voice-card">
+              <div class="voice-header">卒業生（2023年度）：吉田 拓未 さん</div>
+              <div class="voice-meta">学歴：御船高校卒業 ／ 勤務先：特別養護老人ホーム 桜の丘</div>
+              <p class="voice-text">「抱え上げない介護（ノーリフティングケア）」を実践しています。在学中に学んだ手話・点字・エステティックケアなど幅広い知識が現場でとても役立っています。</p>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>📜 3つのポリシー</h3>
+            <details class="policy-accordion"><summary>アドミッション・ポリシー（入学者受け入れ方針）</summary><p>介護福祉に対し想いを持ち地域社会に貢献したい人、専門的な支援を目指している人、他者を尊重し自主的に行動できる人を求めます。</p></details>
+            <details class="policy-accordion"><summary>カリキュラム・ポリシー（教育課程の編成・実施方針）</summary><p>「人間と社会」「介護」「こころとからだのしくみ」「医療的ケア」の4領域を設定し、早期実習や福祉住環境コーディネーター等の資格対策も行います。</p></details>
+            <details class="policy-accordion"><summary>ディプロマ・ポリシー（卒業認定に関する方針）</summary><p>豊かな人間性と専門技術、多職種協働のコミュニケーション力、問題解決能力を備えた介護プロフェッショナルの育成を目指します。</p></details>
+          </div>
+          <button type="button" class="btn-modal-close-bottom" onclick="closeDeptModal()">閉じる</button>
+        `
+      },
+
+      is: {
+        title: '情報システム学科（旧デジタルソリューション学科）',
+        sub: '2026年4月より「ITシステムコース」と「ゲーム・Webクリエイターコース」を導入し、専門的な学びを提供します。',
+        html: `
+          <div class="detail-section">
+            <h3>📋 学科基本データ</h3>
+            <table class="spec-table">
+              <tr><th>学科名</th><td>情報システム学科（※2026年名称変更）</td></tr>
+              <tr><th>区分・修業年限</th><td>昼間部・2年</td></tr>
+              <tr><th>定員</th><td>30名</td></tr>
+              <tr><th>取得可能な資格</th><td>基本情報技術者（科目試験免除）、情報セキュリティマネジメント、ITパスポート、MOS Expert</td></tr>
+              <tr><th>称号・進路</th><td>専門士（大学3年次編入学も可能）／ 3号館</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>🚀 2026年4月新設の2コース</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>💻 ITシステムコース</h4><p>IT企業と連携し即戦力となるエンジニアを育成。プログラミング・ネットワーク・データベース・クラウド技術を学びます。</p></div>
+              <div class="curr-box"><h4>🎮 ゲーム・Webクリエイターコース</h4><p>現役クリエイターから直接指導を受け、ゲーム制作・Webデザイン・UI/UX設計・Webアプリ開発を実践的に磨きます。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>📚 4つの特長と実践授業</h3>
+            <div class="curr-grid">
+              <div class="curr-box"><h4>プログラミング演習I</h4><p>iMacとVS Codeを使用し、AIやデータ分析、Web開発で活用されるPythonを基礎から応用まで習得します。</p></div>
+              <div class="curr-box"><h4>ホームページ制作演習</h4><p>HTML/CSSやPhotoshopを使い、現役Web制作企業の講師からWebサイト構築技術を丁寧に学びます。</p></div>
+              <div class="curr-box"><h4>デジタルソリューションⅠ</h4><p>業務自動化（RPA）を学び、地元企業を訪問して課題解決・システム化を提案する実践授業です。</p></div>
+              <div class="curr-box"><h4>資格取得＆企業連携</h4><p>基本情報技術者試験の科目免除制度や合格時の受験料還元制度、1年次インターンシップで就職を強力支援。</p></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>🗓 1年生時間割（2026年度）</h3>
+            <p style="font-size:12px; color:#64748b; margin:0 0 4px;">※スマホでは横にスクロールできます</p>
+            <div class="term-badge">前期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-is">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">基礎情報技術</td>
+                  <td class="has-class">プログラミング<br>演習Ⅰ</td>
+                  <td class="has-class">情報と<br>コンピュータ</td>
+                  <td class="has-class">ネットワーク<br>基礎</td>
+                  <td class="has-class">ビジネス基礎</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">ITパスポート</td>
+                  <td class="has-class">企業連携<br>地域経済Ⅰ</td>
+                  <td class="has-class">ホームページ<br>制作演習</td>
+                  <td class="has-class">基礎情報技術</td>
+                  <td class="has-class">基礎情報技術</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">PCスキルアップ<br>基礎演習</td>
+                  <td class="has-class">データベース<br>基礎</td>
+                  <td class="has-class">情報<br>セキュリティ</td>
+                  <td class="has-class">プログラミング<br>演習Ⅰ</td>
+                  <td class="has-class">ビジネス<br>コミュニケーション</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="has-class">インターンシップ<br>（HR）</td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="term-badge">後期</div>
+            <div class="timetable-wrap">
+              <table class="timetable tt-is">
+                <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th></tr>
+                <tr>
+                  <td class="period-col">1限目<br>（9:00～10:30）</td>
+                  <td class="has-class">基礎情報技術</td>
+                  <td class="has-class">データ構造と<br>アルゴリズム</td>
+                  <td class="has-class">AR・VR技術</td>
+                  <td class="has-class">情報システム<br>基礎</td>
+                  <td class="has-class">データ構造と<br>アルゴリズム</td>
+                </tr>
+                <tr>
+                  <td class="period-col">2限目<br>（10:40～12:10）</td>
+                  <td class="has-class">セキュリティ<br>マネジメント</td>
+                  <td class="has-class">企業連携<br>地域経済Ⅰ</td>
+                  <td class="has-class">ホームページ<br>制作演習</td>
+                  <td class="has-class">ネットワーク<br>応用</td>
+                  <td class="has-class">マネジメント<br>論</td>
+                </tr>
+                <tr>
+                  <td class="period-col">3限目<br>（13:10～14:40）</td>
+                  <td class="has-class">PCスキルアップ<br>応用演習</td>
+                  <td class="has-class">データベース<br>応用</td>
+                  <td class="has-class">基本情報技術</td>
+                  <td class="has-class">デジタル<br>ソリューションⅠ</td>
+                  <td class="has-class">基本情報技術</td>
+                </tr>
+                <tr>
+                  <td class="period-col">4限目<br>（14:50～16:20）</td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                  <td class="empty-cell"></td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>💬 在学生・卒業生・企業講師メッセージ</h3>
+            <div class="voice-card">
+              <div class="voice-header">在学生：小島 智哉 さん</div>
+              <div class="voice-meta">学歴：熊本西高校 出身</div>
+              <p class="voice-text">IT未経験でも基礎から丁寧に教えてくれる環境と最新の設備が魅力です。プログラミングからWeb・UI/UXデザインまで幅広く学べるため、将来の目標が明確になります。</p>
+            </div>
+            <div class="voice-card">
+              <div class="voice-header">卒業生（2025年度）：立山 慧大 さん</div>
+              <div class="voice-meta">学歴：飛鳥未来きずな高校卒業 ／ 勤務先：（株）KIS</div>
+              <p class="voice-text">長期休みのインターンシップや基本情報技術者試験の合格、3人チームで挑んだ「IPPO」プロジェクトで実際の病院での試用まで実現した経験が大きな自信になりました。</p>
+            </div>
+            <div class="voice-card">
+              <div class="voice-header">企業講師：渡邉 友理子 先生</div>
+              <div class="voice-meta">アルサーガパートナーズ（株）フロンティアビジョンスタジオ</div>
+              <p class="voice-text">「ホームページ制作演習」を担当しています。技術力だけでなくクリエイティブな発想やユーザー視点を磨き、共に学び高め合える時間を楽しみにしています。</p>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>📜 3つのポリシー</h3>
+            <details class="policy-accordion"><summary>アドミッション・ポリシー（入学者受け入れ方針）</summary><p>ITやDXを活用し地域産業や社会の課題を解決しようとする意欲がある人、新しい挑戦に関心を持ち主体的に努力できる人を歓迎します。</p></details>
+            <details class="policy-accordion"><summary>カリキュラム・ポリシー（教育課程の編成・実施方針）</summary><p>IT企業との連携プログラム、実務家教員による指導、企業課題解決プロジェクト、地元企業でのインターンシップを体系的に編成しています。</p></details>
+            <details class="policy-accordion"><summary>ディプロマ・ポリシー（卒業認定に関する方針）</summary><p>IT・DXの知識と技術を実務に応用し、チームで協働しながら地域経済の発展に主体的に貢献できる人材の育成を目指します。</p></details>
+          </div>
+          <button type="button" class="btn-modal-close-bottom" onclick="closeDeptModal()">閉じる</button>
+        `
+      },
+
+      icw: {
+        title: '国際介護学科',
+        sub: '日本で「介護福祉士」の資格取得を目指す留学生を受け入れています。入学後は日本語学習支援やアルバイトを紹介しています。',
+        html: `
+          <div class="detail-section">
+            <h3>🌏 留学生への学習・生活サポート</h3>
+            <p style="font-size:14px; line-height:1.8;">
+              国際的な社会貢献を目指し、介護福祉学科では日本で<strong>「介護福祉士」の資格取得</strong>を目指している留学生を受け入れています。<br><br>
+              入学後は <strong>JLPT（日本語能力試験）N1合格</strong> を目指した日本語学習支援を行い、福祉施設でのアルバイトも紹介しています。<br><br>
+              様々な国から留学してくる学生の皆さんが安心して日本で過ごせるように、<strong>学習面・生活面・経済面のサポート</strong>を丁寧に行いながら、充実した学校生活を送れるように支援しています。本校で学んだ介護技術と理論を携え、日本国内はもとより、将来的には母国においても介護施設の発展に貢献し、リーダーとして活躍する人材へと成長できることを願っています。
+            </p>
+          </div>
+          <div class="curr-grid">
+            <div class="curr-box"><h4>📖 日本語学習支援</h4><p>JLPT N1合格を目指した専門的な日本語サポートを実施します。</p></div>
+            <div class="curr-box"><h4>🏥 福祉施設アルバイト紹介</h4><p>学びながら現場経験を積める福祉施設でのアルバイトを紹介します。</p></div>
+            <div class="curr-box"><h4>🤝 安心のトータル支援</h4><p>学習面・生活面・経済面の3方向から卒業まで丁寧にフォローします。</p></div>
+          </div>
+          <button type="button" class="btn-modal-close-bottom" onclick="closeDeptModal()">閉じる</button>
+        `
+      }
+    };
+
+    function openDeptModal(deptKey) {
+      const data = deptData[deptKey];
+      if (!data) return;
+
+      document.getElementById('modal-title').textContent = data.title;
+      document.getElementById('modal-sub').textContent = data.sub;
+      document.getElementById('modal-body-content').innerHTML = data.html;
+
+      const modal = document.getElementById('dept-modal');
+      modal.classList.add('active');
+      modal.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDeptModal(e) {
+      if (e && e.target !== document.getElementById('dept-modal')) return;
+      document.getElementById('dept-modal').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .catch(err => console.error('SW登録失敗:', err));
+      });
+    }
+  </script>
+</body>
+</html>
